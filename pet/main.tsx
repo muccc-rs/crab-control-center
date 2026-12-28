@@ -2,6 +2,7 @@ import "./offensive";
 
 import { bang } from "./assert";
 import { display } from "./display";
+import { animate_pet_me, draw_pet_me } from "./lettering";
 
 // One character per display pixel. The two sides are deliberately a little uneven.
 const ferris = [
@@ -44,7 +45,7 @@ const ferris = [
     "        ##                                           ",
 ];
 
-display(bang(document.querySelector("canvas")), (ctx, half_width, half_height) => {
+const render = display(bang(document.querySelector("canvas")), (ctx, half_width, half_height) => {
     ctx.fillStyle = "black";
     ctx.fillRect(-half_width, -half_height, 2 * half_width, 2 * half_height);
 
@@ -56,4 +57,9 @@ display(bang(document.querySelector("canvas")), (ctx, half_width, half_height) =
             if (row[x] === "#") ctx.fillRect(left + x, top + y, 1, 1);
         }
     }
+
+    ctx.translate(-35, -27);
+    draw_pet_me(ctx);
 });
+
+animate_pet_me(render);

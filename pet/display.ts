@@ -21,15 +21,16 @@ export function display(canvas: HTMLCanvasElement, draw: Draw) {
     const wear: Wear[] = [];
 
     function render() {
-        canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
-        canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
+        const width = Math.round(canvas.clientWidth * devicePixelRatio);
+        const height = Math.round(canvas.clientHeight * devicePixelRatio);
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
 
         // Keep the pixels square and let wider screens show more of the scene.
         const pitch = Math.max(2, Math.floor(Math.min(canvas.width / 100, canvas.height / 70)));
         const half_width = Math.ceil(canvas.width / (2 * pitch));
         const half_height = Math.ceil(canvas.height / (2 * pitch));
-        ctx.translate(Math.round(canvas.width / 2), Math.round(canvas.height / 2));
-        ctx.scale(pitch, pitch);
+        ctx.setTransform(pitch, 0, 0, pitch, Math.round(width / 2), Math.round(height / 2));
         ctx.save();
         draw(ctx, half_width, half_height);
         ctx.restore();
@@ -71,4 +72,5 @@ export function display(canvas: HTMLCanvasElement, draw: Draw) {
 
     window.addEventListener("resize", render);
     render();
+    return render;
 }
