@@ -134,7 +134,7 @@ fn main() {
                         // -KEC1-K6 DI2
                         logic.inputs_mut().estop_ok = tag!(pii, X, 1, 1);
                         // -KEC1-K6 DI3
-                        logic.inputs_mut().reset_fault_btn = tag!(PII, X, 1, 2);
+                        logic.inputs_mut().reset_fault_btn = tag!(pii, X, 1, 2);
 
                         // -KEC1-K7 AI1
                         logic.inputs_mut().pressure_fullscale = tag!(pii, W, 2).into();
