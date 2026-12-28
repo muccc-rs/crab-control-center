@@ -18,7 +18,7 @@ const neutral = {
     left_claw: true,
 };
 
-const blink = { pupil_top: false, pupil_down: true };
+const look_down = { pupil_top: false, pupil_down: true };
 const smile = { mouth_bottom: true };
 
 function frame(duration_ms: number, changes: Partial<typeof neutral>) {
@@ -32,8 +32,8 @@ function across() {
         frame(100, { left_claw: false }),
         frame(150, { left_claw: false, spikes_left: false }),
         frame(100, { spikes_left: false, spikes_mid: false }),
-        frame(100, { spikes_mid: false, ...blink }),
-        frame(100, { spikes_mid: false, spikes_right: false, ...blink }),
+        frame(100, { spikes_mid: false, ...look_down }),
+        frame(100, { spikes_mid: false, spikes_right: false, ...look_down }),
         frame(100, { spikes_right: false }),
         frame(150, { spikes_right: false, right_claw: false }),
         frame(100, { right_claw: false }),
@@ -45,8 +45,8 @@ function down() {
     return [
         frame(100, { spikes_mid: false, spikes_left: false }),
         frame(100, { spikes_left: false, spikes_mid: false, spikes_right: false }),
-        frame(100, { spikes_right: false, ...blink }),
-        frame(100, { ...blink, mouth_mid: false }),
+        frame(100, { spikes_right: false, ...look_down }),
+        frame(100, { ...look_down, mouth_mid: false }),
         frame(100, { mouth_mid: false, bottom_front: false }),
         frame(150, bottom),
         frame(100, { ...bottom, left_claw: false }),
@@ -62,13 +62,24 @@ export function pet_animation({ from, to }: Pet) {
     const wave = horizontal ? across() : down();
     if ((horizontal ? dx : dy) < 0) wave.reverse();
 
-    // Let a small curved smile open into the controller's Happy expression.
+    return [...wave, ...happy_animation()];
+}
+
+// Let a small curved smile open into the controller's Happy expression.
+export function happy_animation() {
     return [
-        ...wave,
         frame(250, { ...smile, mouth_mid: false }),
         frame(850, smile),
-        frame(200, { ...smile, ...blink }),
+        frame(200, { ...smile, ...look_down }),
         frame(1500, smile),
+    ];
+}
+
+export function sad_animation() {
+    const frown = { ...look_down, mouth_mid: false, mouth_top: true };
+    return [
+        frame(250, look_down),
+        frame(2550, frown),
     ];
 }
 
@@ -80,11 +91,11 @@ export function animation_player(params: URLSearchParams) {
     const address = controller.includes("://") ? controller : `http://${controller}`;
     const endpoint = new URL("/crab/animation", address);
 
-    return async (pet: Pet) => {
+    return async (frames: ReturnType<typeof frame>[]) => {
         const response = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token, frames: pet_animation(pet) }),
+            body: JSON.stringify({ token, frames }),
             redirect: "error",
         });
         if (!response.ok) throw new Error(`Animation request failed with HTTP ${response.status}`);

@@ -1,11 +1,12 @@
 import "./offensive";
 
-import { animation_player } from "./animation";
+import { animation_player, happy_animation, pet_animation, sad_animation } from "./animation";
 import { bang } from "./assert";
 import { display } from "./display";
 import { animate_pet_me, draw_pet_me } from "./lettering";
 import { interact, Life } from "./life";
 import { detect_pets, type Pet } from "./pet";
+import { draw_question, maybe_ask, take_answer } from "./question";
 
 // One character per display pixel. The two sides are deliberately a little uneven.
 const ferris = [
@@ -58,9 +59,14 @@ const params = new URLSearchParams(location.search);
 const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
+let reacting_until = 0;
 
 function show_pet(pet: Pet) {
-    void play?.(pet);
+    // A second finger can still be petting when someone answers.
+    if (performance.now() >= reacting_until) {
+        void play?.(pet_animation(pet));
+        maybe_ask();
+    }
     if (!debug) return;
     debug_arrows.add(pet);
     setTimeout(() => {
@@ -103,9 +109,19 @@ const { render, pixel_at } = display(canvas, (ctx, half_width, half_height) => {
 
     for (const pet of debug_arrows) draw_arrow(ctx, pet);
 
-    ctx.translate(-35, -27);
-    draw_pet_me(ctx);
+    if (!draw_question(ctx)) {
+        ctx.translate(-35, -27);
+        draw_pet_me(ctx);
+    }
 });
 
 const on_active_change = animate_pet_me(render);
-interact(canvas, life, pixel_at, render, on_active_change, () => detect_pets(on_crab, show_pet));
+interact(canvas, life, pixel_at, render, on_active_change, (x, y) => {
+    const answer = take_answer(x, y);
+    if (!answer) return detect_pets(on_crab, show_pet);
+
+    const frames = answer === "no" ? happy_animation() : sad_animation();
+    reacting_until = performance.now() + frames.reduce((ms, frame) => ms + frame.duration_ms, 0);
+    void play?.(frames);
+    render();
+});

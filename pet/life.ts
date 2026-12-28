@@ -71,6 +71,7 @@ export class Life {
 }
 
 type Point = { x: number, y: number };
+type Sample = (x: number, y: number, time: number) => void;
 
 export function interact(
     canvas: HTMLCanvasElement,
@@ -78,12 +79,12 @@ export function interact(
     pixel_at: (event: PointerEvent) => Point,
     render: () => void,
     on_active_change: (active: boolean) => void,
-    start_stroke: () => (x: number, y: number, time: number) => void,
+    start_stroke: (x: number, y: number) => Sample | undefined,
 ) {
     const strokes = new Map<number, Point & {
         ink: string,
         time: number,
-        sample: ReturnType<typeof start_stroke>,
+        sample: Sample,
     }>();
     let pending = false;
     function request_render() {
@@ -97,12 +98,13 @@ export function interact(
 
     canvas.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
-        canvas.setPointerCapture(event.pointerId);
         const { x, y } = pixel_at(event);
+        const sample = start_stroke(x, y);
+        if (!sample) return;
+        canvas.setPointerCapture(event.pointerId);
         // Sample the slowly cycling hue (25 degrees per second) once per stroke.
         const ink = color(performance.now() / 1000 * 25);
         if (strokes.size === 0) on_active_change(true);
-        const sample = start_stroke();
         strokes.set(event.pointerId, { x, y, ink, time: event.timeStamp, sample });
         sample(x, y, event.timeStamp);
         life.paint(x, y, ink);
