@@ -12,8 +12,17 @@ FAKE_CRAB=true cargo run --features visuals
 
 ## Kiosk
 
-The kiosk app lives in `pet/`. Set `CRAB_ANIMATION_TOKEN` in the controller
-environment to a dedicated token for the kiosk.
+The kiosk app lives in `pet/`. Without a controller, petting the silhouette
+shows a direction arrow for half a second.
+
+To play LED animations, set `CRAB_ANIMATION_TOKEN` on the controller to a
+dedicated kiosk token. The `/crab/animation` endpoint accepts requests from
+any browser origin and checks the token on each POST.
+
+Open the kiosk with the controller address and URL-encoded token, for example
+`http://localhost:5173/?controller=http://localhost:8080&token=example`.
+Append `&debug` to see arrows while playing animations. Treat the full kiosk
+URL as private because the token can appear in browser history and server logs.
 
 ## License
 Licensed under either of

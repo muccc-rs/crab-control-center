@@ -1,5 +1,6 @@
 import "./offensive";
 
+import { animation_player } from "./animation";
 import { bang } from "./assert";
 import { display } from "./display";
 import { animate_pet_me, draw_pet_me } from "./lettering";
@@ -53,10 +54,13 @@ function on_crab(x: number, y: number) {
     return ferris[y - top]?.[x - left] === "#";
 }
 
-const debug = new URLSearchParams(location.search).has("debug");
+const params = new URLSearchParams(location.search);
+const play = animation_player(params);
+const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
 
 function show_pet(pet: Pet) {
+    void play?.(pet);
     if (!debug) return;
     debug_arrows.add(pet);
     setTimeout(() => {

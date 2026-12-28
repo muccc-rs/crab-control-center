@@ -1,5 +1,12 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::State,
+    http::{StatusCode, header},
+    middleware::map_response,
+    response::Response,
+};
 use tokio::sync::watch;
+use utoipa_axum::router::{UtoipaMethodRouter, UtoipaMethodRouterExt};
 
 use crate::{ADMIN_TOKEN_HASH, AppState, token_hash};
 
@@ -87,9 +94,24 @@ impl AnimationControl {
         (status = 503, description = "Controller unavailable"),
     ),
 )]
-pub(crate) async fn post_animation(
+async fn post_animation(
     State(state): State<AppState>,
     Json(request): Json<AnimationRequest>,
 ) -> StatusCode {
     state.animation.play(request)
+}
+
+// Kiosks can run on any origin. Only this route opts in, and every
+// animation still requires the dedicated token.
+pub(crate) fn routes() -> UtoipaMethodRouter<AppState> {
+    utoipa_axum::routes!(post_animation)
+        .map(|router| router.options(|| async {
+            [
+                (header::ACCESS_CONTROL_ALLOW_METHODS, "POST"),
+                (header::ACCESS_CONTROL_ALLOW_HEADERS, "Content-Type"),
+            ]
+        }))
+        .layer(map_response(|response: Response| async {
+            ([(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")], response)
+        }))
 }

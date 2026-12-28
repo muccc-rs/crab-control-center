@@ -240,7 +240,7 @@ fn app() -> axum::Router<AppState> {
     let (router, api): (axum::Router<AppState>, utoipa::openapi::OpenApi) =
         utoipa_axum::router::OpenApiRouter::with_openapi(ApiDoc::openapi())
             .routes(utoipa_axum::routes!(post_emotion))
-            .routes(utoipa_axum::routes!(animation::post_animation))
+            .routes(animation::routes())
             .routes(utoipa_axum::routes!(post_crab_talk))
             .routes(utoipa_axum::routes!(post_crab_inflate))
             .routes(utoipa_axum::routes!(post_crab_sleep))
