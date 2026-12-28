@@ -25,6 +25,27 @@ function frame(duration_ms: number, changes: Partial<typeof neutral>) {
     return { duration_ms, channels: { ...neutral, ...changes } };
 }
 
+type Frame = ReturnType<typeof frame>;
+
+export function animation_duration_ms(frames: Frame[]) {
+    return frames.reduce((ms, frame) => ms + frame.duration_ms, 0);
+}
+
+// Keep a straight mouth for ten seconds, with two blinks and a twitch of each claw.
+export function waiting_animation() {
+    return [
+        frame(1700, {}),
+        frame(250, look_down),
+        frame(1450, {}),
+        frame(150, { left_claw: false }),
+        frame(2300, {}),
+        frame(300, look_down),
+        frame(1550, {}),
+        frame(150, { right_claw: false }),
+        frame(2150, {}),
+    ];
+}
+
 // The outline is normally lit. Pass a shadow across it, letting each
 // segment light back up just after its neighbor goes dark.
 function across() {
@@ -104,7 +125,7 @@ export function animation_player(params: URLSearchParams) {
     const address = controller.includes("://") ? controller : `http://${controller}`;
     const endpoint = new URL("/crab/animation", address);
 
-    return async (frames: ReturnType<typeof frame>[]) => {
+    return async (frames: Frame[]) => {
         const response = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

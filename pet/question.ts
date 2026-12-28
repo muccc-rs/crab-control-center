@@ -1,14 +1,23 @@
-import { bang } from "./assert";
+import { assert, bang } from "./assert";
 
-const one_in = 5; // Testing frequency. Use 50 for the kiosk.
 const fade_ms = 2_000;
 let expires_at = 0;
 
-export function maybe_ask() {
-    const now = performance.now();
-    if (now >= expires_at && Math.random() < 1 / one_in) {
-        expires_at = now + 8_000 + fade_ms;
-    }
+export function question_frequency(params: URLSearchParams) {
+    const value = params.get("q_freq") ?? "1/20";
+    const fraction = /^(\d+)\/(\d+)$/.exec(value);
+    const probability = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(value);
+    assert(value.trim() !== "" && probability >= 0 && probability <= 1,
+        "Expected q_freq between 0 and 1, e.g. 1/20 or 0.05");
+    return probability;
+}
+
+export function ask(duration_ms: number) {
+    expires_at = performance.now() + duration_ms;
+}
+
+export function awaiting_answer() {
+    return performance.now() < expires_at;
 }
 
 // Five by seven lettering keeps the whole question on one line.
@@ -63,7 +72,7 @@ function button(answer: "yes" | "no", center: number) {
 const buttons = [button("yes", -19), button("no", 18)];
 
 export function take_answer(x: number, y: number) {
-    if (performance.now() >= expires_at || y < top || y >= top + height) return;
+    if (!awaiting_answer() || y < top || y >= top + height) return;
     for (const { answer, left, width } of buttons) {
         if (x >= left && x < left + width) {
             expires_at = 0;

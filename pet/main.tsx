@@ -1,12 +1,15 @@
 import "./offensive";
 
-import { animation_player, happy_animation, pet_animation, sad_then_angry_animation } from "./animation";
+import {
+    animation_duration_ms, animation_player, happy_animation, pet_animation,
+    sad_then_angry_animation, waiting_animation,
+} from "./animation";
 import { bang } from "./assert";
 import { display } from "./display";
 import { animate_pet_me, draw_pet_me } from "./lettering";
 import { interact, Life } from "./life";
 import { detect_pets, type Pet } from "./pet";
-import { draw_question, maybe_ask, take_answer } from "./question";
+import { ask, awaiting_answer, draw_question, question_frequency, take_answer } from "./question";
 
 // One character per display pixel. The two sides are deliberately a little uneven.
 const ferris = [
@@ -56,16 +59,22 @@ function on_crab(x: number, y: number) {
 }
 
 const params = new URLSearchParams(location.search);
+const ask_probability = question_frequency(params);
 const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
 let reacting_until = 0;
 
 function show_pet(pet: Pet) {
-    // A second finger can still be petting when someone answers.
-    if (performance.now() >= reacting_until) {
-        void play?.(pet_animation(pet));
-        maybe_ask();
+    // Further strokes must not interrupt the neutral wait or the answer animation.
+    if (!awaiting_answer() && performance.now() >= reacting_until) {
+        if (Math.random() < ask_probability) {
+            const frames = waiting_animation();
+            ask(animation_duration_ms(frames));
+            void play?.(frames);
+        } else {
+            void play?.(pet_animation(pet));
+        }
     }
     if (!debug) return;
     debug_arrows.add(pet);
@@ -121,7 +130,7 @@ interact(canvas, life, pixel_at, render, on_active_change, (x, y) => {
     if (!answer) return detect_pets(on_crab, show_pet);
 
     const frames = answer === "no" ? happy_animation() : sad_then_angry_animation();
-    reacting_until = performance.now() + frames.reduce((ms, frame) => ms + frame.duration_ms, 0);
+    reacting_until = performance.now() + animation_duration_ms(frames);
     void play?.(frames);
     render();
 });

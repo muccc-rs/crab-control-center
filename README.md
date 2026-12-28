@@ -24,6 +24,8 @@ Open the kiosk with the controller address and URL-encoded token, for example
 Append `&debug` to see arrows while playing animations. Treat the full kiosk
 URL as private because the token can appear in browser history and server logs.
 
+Set question frequency with `&q_freq=1/20`.
+
 ## License
 Licensed under either of
 
