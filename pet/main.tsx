@@ -1,6 +1,6 @@
 import "./offensive";
 
-import { animation_player, happy_animation, pet_animation, sad_animation } from "./animation";
+import { animation_player, happy_animation, pet_animation, sad_then_angry_animation } from "./animation";
 import { bang } from "./assert";
 import { display } from "./display";
 import { animate_pet_me, draw_pet_me } from "./lettering";
@@ -120,7 +120,7 @@ interact(canvas, life, pixel_at, render, on_active_change, (x, y) => {
     const answer = take_answer(x, y);
     if (!answer) return detect_pets(on_crab, show_pet);
 
-    const frames = answer === "no" ? happy_animation() : sad_animation();
+    const frames = answer === "no" ? happy_animation() : sad_then_angry_animation();
     reacting_until = performance.now() + frames.reduce((ms, frame) => ms + frame.duration_ms, 0);
     void play?.(frames);
     render();

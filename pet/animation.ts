@@ -75,11 +75,24 @@ export function happy_animation() {
     ];
 }
 
-export function sad_animation() {
-    const frown = { ...look_down, mouth_mid: false, mouth_top: true };
+export function sad_then_angry_animation() {
+    const sad = { ...look_down, mouth_mid: false, mouth_top: true };
+    const angry = { mouth_top: true };
+    const both_dark = { ...angry, left_claw: false, right_claw: false };
     return [
         frame(250, look_down),
-        frame(2550, frown),
+        frame(1000, sad),
+        frame(550, angry),
+
+        // Snap left, then right. Pause before a quick double snap in unison.
+        frame(200, { ...angry, left_claw: false }),
+        frame(250, angry),
+        frame(200, { ...angry, right_claw: false }),
+        frame(500, angry),
+        frame(200, both_dark),
+        frame(150, angry),
+        frame(150, both_dark),
+        frame(800, angry),
     ];
 }
 
