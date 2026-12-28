@@ -70,7 +70,16 @@ export function display(canvas: HTMLCanvasElement, draw: Draw) {
         }
     }
 
+    function pixel_at(event: PointerEvent) {
+        const bounds = canvas.getBoundingClientRect();
+        const point = new DOMPoint(
+            (event.clientX - bounds.left) * canvas.width / bounds.width,
+            (event.clientY - bounds.top) * canvas.height / bounds.height,
+        ).matrixTransform(ctx.getTransform().inverse());
+        return { x: Math.floor(point.x), y: Math.floor(point.y) };
+    }
+
     window.addEventListener("resize", render);
     render();
-    return render;
+    return { render, pixel_at };
 }

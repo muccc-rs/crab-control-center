@@ -37,33 +37,59 @@ letter_e(21);
 const cells = trace.filter(([x, y]) => x % 3 === 0 && y % 3 === 0);
 
 let dot: Point | undefined;
+let opacity = 1;
 
-function wait(ms: number) {
-    return new Promise<void>(resolve => setTimeout(resolve, ms));
-}
+export function animate_pet_me(render: () => void) {
+    let timer = setTimeout(advance, 3_000);
+    let frame = 0;
 
-export async function animate_pet_me(render: () => void) {
-    await wait(3_000);
-    while (true) {
-        for (const point of trace) {
-            dot = point;
-            render();
-            await wait(25);
-        }
-        dot = undefined;
+    function advance(index = 0) {
+        dot = trace[index];
         render();
-        await wait(20_000);
+        timer = dot ? setTimeout(() => advance(index + 1), 25) : setTimeout(advance, 20_000);
     }
+
+    function fade(target: 0 | 1) {
+        cancelAnimationFrame(frame);
+        const start = performance.now();
+        const from = opacity;
+        function update() {
+            const change = (performance.now() - start) / 500;
+            opacity = target === 0 ? Math.max(0, from - change) : Math.min(1, from + change);
+            render();
+            if (opacity !== target) frame = requestAnimationFrame(update);
+        }
+        if (opacity !== target) frame = requestAnimationFrame(update);
+    }
+
+    return (active: boolean) => {
+        clearTimeout(timer);
+        if (active) {
+            fade(0);
+        } else {
+            timer = setTimeout(() => {
+                dot = undefined;
+                fade(1);
+                timer = setTimeout(advance, 3_000);
+            }, 30_000);
+        }
+    };
 }
 
 export function draw_pet_me(ctx: CanvasRenderingContext2D) {
+    if (opacity === 0) return;
+    ctx.globalAlpha = opacity;
     ctx.fillStyle = "#00f";
+    // Fill overlapping stamps together so the joins fade at the same rate.
+    ctx.beginPath();
     for (const [x, y] of cells) {
-        ctx.fillRect(x - 1, y - 1, 3, 3);
+        ctx.rect(x - 1, y - 1, 3, 3);
     }
+    ctx.fill();
     if (dot) {
         const [x, y] = dot;
         ctx.fillStyle = "#f00";
         ctx.fillRect(x, y, 1, 1);
     }
+    ctx.globalAlpha = 1;
 }
