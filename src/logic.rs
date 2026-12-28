@@ -1,36 +1,8 @@
 use crate::timers;
 use timers::TimeExt;
 
+pub use crab_httpapi::animation::Channels;
 pub use crab_httpapi::emotionmanager::Emotion;
-
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-#[cfg_attr(feature = "graphql", derive(juniper::GraphQLObject))]
-pub struct Channels {
-    // Outline
-    pub bottom_front: bool,
-    pub bottom_back: bool,
-    pub spikes_left: bool,
-    pub spikes_mid: bool,
-    pub spikes_right: bool,
-
-    // Eyes
-    pub eyes: bool,
-    pub pupil_top: bool,
-    pub pupil_down: bool,
-
-    // Mouth
-    pub mouth_mid: bool,
-    pub mouth_top: bool,
-    pub mouth_bottom: bool,
-
-    // Limbs
-    pub right_claw: bool,
-    pub left_claw: bool,
-    // pub right_leg_front: bool,
-    // pub right_leg_back: bool,
-    // pub left_leg_front: bool,
-    // pub left_leg_back: bool,
-}
 
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "graphql", derive(juniper::GraphQLObject))]
@@ -146,7 +118,7 @@ impl Logic {
 }
 
 impl Logic {
-    pub fn run(&mut self, now: std::time::Instant) {
+    pub fn run(&mut self, now: std::time::Instant, animation: Option<Channels>) {
         self.t_blink.run(now, self.blink);
         self.t_close_mouth.run(now, self.close_mouth);
         self.t_emotion.run(now, self.inp.emotion);
@@ -255,6 +227,11 @@ impl Logic {
             self.out.channels.mouth_top = false;
             self.out.channels.mouth_bottom = false;
             self.out.channels.mouth_mid = true;
+        }
+
+        // Keep expression timers running underneath the animation.
+        if let Some(channels) = animation {
+            self.out.channels = channels;
         }
 
         let reset_fault_edge =

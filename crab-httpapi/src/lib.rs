@@ -8,10 +8,17 @@ use axum::{
 use utoipa::OpenApi;
 
 pub mod alert;
+pub mod animation;
 pub mod emotionmanager;
 use emotionmanager::Emotion;
 
 const BIND_ADDR: &str = "0.0.0.0:8080";
+const ADMIN_TOKEN_HASH: [u8; 20] = hex_literal::hex!("49203b5f12f55a6fe51a042b53a67d035f7971bb");
+
+fn token_hash(token: &str) -> [u8; 20] {
+    use sha1::Digest;
+    sha1::Sha1::digest(token.as_bytes()).into()
+}
 
 #[derive(utoipa::OpenApi)]
 #[openapi(info(
@@ -134,14 +141,7 @@ async fn post_crab_set_pressure_limits(
     State(state): State<AppState>,
     Json(payload): Json<ApiPressureLimitsMessage>,
 ) -> impl IntoResponse {
-    use sha1::Digest;
-
-    let mut hasher = sha1::Sha1::new();
-    hasher.update(payload.token.as_bytes());
-    let res = hasher.finalize();
-
-    // "Security"
-    if res[..] != hex_literal::hex!("49203b5f12f55a6fe51a042b53a67d035f7971bb") {
+    if token_hash(&payload.token) != ADMIN_TOKEN_HASH {
         return Err(StatusCode::FORBIDDEN);
     }
 
@@ -169,14 +169,7 @@ async fn post_crab_inflate(
     State(state): State<AppState>,
     Json(payload): Json<ApiTokenMessage>,
 ) -> impl IntoResponse {
-    use sha1::Digest;
-
-    let mut hasher = sha1::Sha1::new();
-    hasher.update(payload.token.as_bytes());
-    let res = hasher.finalize();
-
-    // "Security"
-    if res[..] != hex_literal::hex!("49203b5f12f55a6fe51a042b53a67d035f7971bb") {
+    if token_hash(&payload.token) != ADMIN_TOKEN_HASH {
         return Err(StatusCode::FORBIDDEN);
     }
 
@@ -200,14 +193,7 @@ async fn post_crab_sleep(
     State(state): State<AppState>,
     Json(payload): Json<ApiTokenMessage>,
 ) -> impl IntoResponse {
-    use sha1::Digest;
-
-    let mut hasher = sha1::Sha1::new();
-    hasher.update(payload.token.as_bytes());
-    let res = hasher.finalize();
-
-    // "Security"
-    if res[..] != hex_literal::hex!("49203b5f12f55a6fe51a042b53a67d035f7971bb") {
+    if token_hash(&payload.token) != ADMIN_TOKEN_HASH {
         return Err(StatusCode::FORBIDDEN);
     }
 
@@ -254,6 +240,7 @@ fn app() -> axum::Router<AppState> {
     let (router, api): (axum::Router<AppState>, utoipa::openapi::OpenApi) =
         utoipa_axum::router::OpenApiRouter::with_openapi(ApiDoc::openapi())
             .routes(utoipa_axum::routes!(post_emotion))
+            .routes(utoipa_axum::routes!(animation::post_animation))
             .routes(utoipa_axum::routes!(post_crab_talk))
             .routes(utoipa_axum::routes!(post_crab_inflate))
             .routes(utoipa_axum::routes!(post_crab_sleep))
@@ -276,6 +263,7 @@ fn app() -> axum::Router<AppState> {
 
 #[derive(Clone)]
 pub struct AppState {
+    pub animation: animation::AnimationControl,
     pub emotion_ch_tx: tokio::sync::mpsc::Sender<emotionmanager::EmotionCommand>,
     pub fault_reset: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub trigger_fan: std::sync::Arc<std::sync::atomic::AtomicBool>,

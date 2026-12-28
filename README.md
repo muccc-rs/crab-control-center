@@ -10,6 +10,11 @@ with the crab and just display the demo visuals:
 FAKE_CRAB=true cargo run --features visuals
 ```
 
+## Kiosk
+
+The kiosk app lives in `pet/`. Set `CRAB_ANIMATION_TOKEN` in the controller
+environment to a dedicated token for the kiosk.
+
 ## License
 Licensed under either of
 

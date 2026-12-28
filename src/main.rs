@@ -1,6 +1,7 @@
 use crab_httpapi::emotionmanager;
 use emotionmanager::EmotionCommand;
 
+mod animation;
 #[cfg(feature = "fieldbus")]
 mod fieldbus;
 #[cfg(feature = "graphql")]
@@ -13,6 +14,8 @@ mod visuals;
 fn main() {
     let (emotion_tx, emotion_rx) = tokio::sync::mpsc::channel::<EmotionCommand>(32);
     let (pressure_limits_tx, mut pressure_limits_rx) = tokio::sync::mpsc::channel(8);
+    let (animation_tx, animation_rx) = tokio::sync::watch::channel(Vec::new());
+    let mut animation = animation::Player::new(animation_rx);
 
     let emotioncontainer = emotionmanager::EmotionContainer::new();
     let emotionmanager = emotionmanager::EmotionManager::new(emotioncontainer.clone(), emotion_rx);
@@ -24,6 +27,10 @@ fn main() {
     let (mut alert_tx, alert_rx) = tokio::sync::mpsc::channel(4);
 
     let app_state = crab_httpapi::AppState {
+        animation: crab_httpapi::animation::AnimationControl::new(
+            std::env::var("CRAB_ANIMATION_TOKEN").ok().as_deref(),
+            animation_tx,
+        ),
         emotion_ch_tx: emotion_tx.clone(),
         fault_reset: fault_reset.clone(),
         trigger_fan: trigger_fan.clone(),
@@ -188,7 +195,7 @@ fn main() {
                 }
 
                 let now = std::time::Instant::now();
-                logic.run(now);
+                logic.run(now, animation.channels(now));
 
                 // Mirror the logic state into the graphql context so it can be queried remotely.
                 #[cfg(feature = "graphql")]
