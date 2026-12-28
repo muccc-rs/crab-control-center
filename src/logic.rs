@@ -260,6 +260,10 @@ impl Logic {
         let reset_fault_edge =
             (self.inp.reset_fault || self.inp.reset_fault_btn) && !self.reset_fault_last;
         self.reset_fault_last = self.inp.reset_fault;
+        
+        if reset_fault_edge {
+            metrics::counter!("crab_fault_reset_pressed").increment(1);
+        }
 
         // Disconnected pressure sensor
         self.pressure_fault = self.inp.pressure_fullscale & 7 != 0;
