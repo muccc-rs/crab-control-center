@@ -62,6 +62,7 @@ pub struct LogicInputs {
     pub trigger_fan: bool,
     pub trigger_sleep: bool,
     pub reset_fault: bool,
+    pub reset_fault_btn: bool,
     pub pressure_limits: PressureLimits,
 }
 
@@ -256,7 +257,8 @@ impl Logic {
             self.out.channels.mouth_mid = true;
         }
 
-        let reset_fault_edge = self.inp.reset_fault && !self.reset_fault_last;
+        let reset_fault_edge =
+            (self.inp.reset_fault || self.inp.reset_fault_btn) && !self.reset_fault_last;
         self.reset_fault_last = self.inp.reset_fault;
 
         // Disconnected pressure sensor
