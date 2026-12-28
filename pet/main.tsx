@@ -4,6 +4,7 @@ import { bang } from "./assert";
 import { display } from "./display";
 import { animate_pet_me, draw_pet_me } from "./lettering";
 import { interact, Life } from "./life";
+import { detect_pets, type Pet } from "./pet";
 
 // One character per display pixel. The two sides are deliberately a little uneven.
 const ferris = [
@@ -46,6 +47,41 @@ const ferris = [
     "        ##                                           ",
 ];
 
+const left = -Math.floor(ferris[0].length / 2);
+const top = -7;
+function on_crab(x: number, y: number) {
+    return ferris[y - top]?.[x - left] === "#";
+}
+
+const debug = new URLSearchParams(location.search).has("debug");
+const debug_arrows = new Set<Pet>();
+
+function show_pet(pet: Pet) {
+    if (!debug) return;
+    debug_arrows.add(pet);
+    setTimeout(() => {
+        debug_arrows.delete(pet);
+        render();
+    }, 500);
+}
+
+function draw_arrow(ctx: CanvasRenderingContext2D, { from, to }: Pet) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    ctx.save();
+    ctx.translate(to.x + 0.5, to.y + 0.5);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = "#ff3600";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-4, -3);
+    ctx.lineTo(-4, 3);
+    ctx.closePath();
+    ctx.rect(-4, -0.75, 4 - Math.hypot(dx, dy), 1.5);
+    ctx.fill();
+    ctx.restore();
+}
+
 const canvas = bang(document.querySelector("canvas"));
 const life = new Life();
 const { render, pixel_at } = display(canvas, (ctx, half_width, half_height) => {
@@ -54,8 +90,6 @@ const { render, pixel_at } = display(canvas, (ctx, half_width, half_height) => {
     life.resize(half_width, half_height);
     life.draw_background(ctx);
 
-    const left = -Math.floor(ferris[0].length / 2);
-    const top = -7;
     ctx.fillStyle = "#d4d4d4";
     for (const [y, row] of ferris.entries()) {
         for (let x = 0; x < row.length; x++) {
@@ -63,9 +97,11 @@ const { render, pixel_at } = display(canvas, (ctx, half_width, half_height) => {
         }
     }
 
+    for (const pet of debug_arrows) draw_arrow(ctx, pet);
+
     ctx.translate(-35, -27);
     draw_pet_me(ctx);
 });
 
 const on_active_change = animate_pet_me(render);
-interact(canvas, life, pixel_at, render, on_active_change);
+interact(canvas, life, pixel_at, render, on_active_change, () => detect_pets(on_crab, show_pet));

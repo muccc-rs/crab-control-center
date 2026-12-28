@@ -78,8 +78,13 @@ export function interact(
     pixel_at: (event: PointerEvent) => Point,
     render: () => void,
     on_active_change: (active: boolean) => void,
+    start_stroke: () => (x: number, y: number, time: number) => void,
 ) {
-    const strokes = new Map<number, Point & { ink: string }>();
+    const strokes = new Map<number, Point & {
+        ink: string,
+        time: number,
+        sample: ReturnType<typeof start_stroke>,
+    }>();
     let pending = false;
     function request_render() {
         if (pending) return;
@@ -97,7 +102,9 @@ export function interact(
         // Sample the slowly cycling hue (25 degrees per second) once per stroke.
         const ink = color(performance.now() / 1000 * 25);
         if (strokes.size === 0) on_active_change(true);
-        strokes.set(event.pointerId, { x, y, ink });
+        const sample = start_stroke();
+        strokes.set(event.pointerId, { x, y, ink, time: event.timeStamp, sample });
+        sample(x, y, event.timeStamp);
         life.paint(x, y, ink);
         request_render();
     });
@@ -110,15 +117,16 @@ export function interact(
         const dy = y - stroke.y;
         const steps = Math.max(Math.abs(dx), Math.abs(dy));
         if (steps === 0) return;
+        const elapsed = event.timeStamp - stroke.time;
         for (let i = 1; i <= steps; i++) {
-            life.paint(
-                stroke.x + Math.round(dx * i / steps),
-                stroke.y + Math.round(dy * i / steps),
-                stroke.ink,
-            );
+            const px = stroke.x + Math.round(dx * i / steps);
+            const py = stroke.y + Math.round(dy * i / steps);
+            life.paint(px, py, stroke.ink);
+            stroke.sample(px, py, stroke.time + elapsed * i / steps);
         }
         stroke.x = x;
         stroke.y = y;
+        stroke.time = event.timeStamp;
         request_render();
     }
 
