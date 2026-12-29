@@ -77,7 +77,10 @@ impl AnimationControl {
             return StatusCode::UNPROCESSABLE_ENTITY;
         }
         match self.tx.send(request.frames) {
-            Ok(()) => StatusCode::OK,
+            Ok(()) => {
+                metrics::counter!("crab_animation_requests_total").increment(1);
+                StatusCode::OK
+            }
             Err(_) => StatusCode::SERVICE_UNAVAILABLE,
         }
     }

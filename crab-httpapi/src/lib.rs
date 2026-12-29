@@ -225,6 +225,12 @@ fn setup_metrics_recorder() -> metrics_exporter_prometheus::PrometheusHandle {
         .install_recorder()
         .unwrap();
 
+    metrics::describe_counter!(
+        "crab_animation_requests_total",
+        "Number of animation requests accepted by the controller."
+    );
+    metrics::counter!("crab_animation_requests_total").absolute(0);
+
     let upkeep_handle = recorder_handle.clone();
     tokio::spawn(async move {
         loop {
