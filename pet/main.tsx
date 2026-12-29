@@ -1,7 +1,7 @@
 import "./offensive";
 
 import {
-    animation_duration_ms, animation_player, happy_animation, panic_animation, pet_wave,
+    animation_duration_ms, animation_player, death_animation, happy_animation, panic_animation, pet_wave,
     sad_then_angry_animation, waiting_animation,
 } from "./animation";
 import { assert, bang } from "./assert";
@@ -83,7 +83,7 @@ const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
 let reacting_until = 0;
-let message = { draw: draw_panic, until: 0 };
+let overlay = { draw: draw_panic, until: 0 };
 let first_pet = true;
 
 function pet_animation(pet: Pet, guide: boolean) {
@@ -109,15 +109,31 @@ function cargo_build(pet: Pet) {
 
 function panic() {
     const frames = panic_animation();
-    message = { draw: draw_panic, until: performance.now() + animation_duration_ms(frames) };
+    overlay = { draw: draw_panic, until: performance.now() + animation_duration_ms(frames) };
     return frames;
 }
 
 function backtrace() {
-    message = { draw: draw_backtrace, until: performance.now() + 6_000 };
+    overlay = { draw: draw_backtrace, until: performance.now() + 6_000 };
 }
 
-const reactions = [ask_question, cargo_build, panic, backtrace];
+function draw_dead_eyes(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = "black";
+    for (const x of [-7, 7]) {
+        for (let i = -2; i <= 2; i++) {
+            ctx.fillRect(x + i, 5 + i, 1, 1);
+            ctx.fillRect(x - i, 5 + i, 1, 1);
+        }
+    }
+}
+
+function die() {
+    const frames = death_animation();
+    overlay = { draw: draw_dead_eyes, until: performance.now() + animation_duration_ms(frames) };
+    return frames;
+}
+
+const reactions = [ask_question, cargo_build, panic, backtrace, die];
 let next_test_reaction = reactions.length - 1;
 
 function react(pet: Pet) {
@@ -136,7 +152,7 @@ function react(pet: Pet) {
 function show_pet(pet: Pet) {
     flash_crab();
     // Let the current reaction or answer animation finish before starting another.
-    if (!awaiting_answer() && !building() && performance.now() >= Math.max(reacting_until, message.until)) {
+    if (!awaiting_answer() && !building() && performance.now() >= Math.max(reacting_until, overlay.until)) {
         const frames = react(pet);
         first_pet = false;
         if (frames) void play?.(frames);
@@ -181,8 +197,8 @@ const { request_render: render, pixel_at } = display(canvas, (ctx, half_width, h
     for (const pet of debug_arrows) draw_debug_arrow(ctx, pet);
 
     if (guiding || draw_question(ctx) || draw_build(ctx, half_width)) return;
-    if (performance.now() < message.until) {
-        message.draw(ctx);
+    if (performance.now() < overlay.until) {
+        overlay.draw(ctx);
     } else {
         ctx.translate(-35, -27);
         draw_pet_me(ctx);

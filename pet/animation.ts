@@ -18,6 +18,7 @@ const neutral = {
     left_claw: true,
 };
 
+const channel_keys = Object.keys(neutral) as (keyof typeof neutral)[];
 const look_down = { pupil_top: false, pupil_down: true };
 const smile = { mouth_bottom: true };
 
@@ -100,16 +101,21 @@ export function happy_animation() {
 // Scramble the whole crab on a rigid clock. Keep six channels lit so the
 // pattern jumps around without flashing the entire crab on and off.
 export function panic_animation() {
-    const keys = Object.keys(neutral) as (keyof typeof neutral)[];
     return Array.from({ length: 30 }, () => {
         const channels = { ...neutral };
         let remaining = 6;
-        for (const [i, key] of keys.entries()) {
-            channels[key] = Math.random() < remaining / (keys.length - i);
+        for (const [i, key] of channel_keys.entries()) {
+            channels[key] = Math.random() < remaining / (channel_keys.length - i);
             if (channels[key]) remaining--;
         }
         return frame(100, channels);
     });
+}
+
+export function death_animation() {
+    const channels = { ...neutral };
+    for (const key of channel_keys) channels[key] = false;
+    return [frame(6_000, channels)];
 }
 
 export function sad_then_angry_animation() {
