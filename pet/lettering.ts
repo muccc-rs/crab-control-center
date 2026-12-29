@@ -39,7 +39,7 @@ const cells = trace.filter(([x, y]) => x % 3 === 0 && y % 3 === 0);
 let dot: Point | undefined;
 let opacity = 1;
 
-export function animate_pet_me(render: () => void) {
+export function animate_pet_me(render: () => void, on_idle: () => void) {
     let timer = setTimeout(advance, 3_000);
     let frame = 0;
 
@@ -68,6 +68,7 @@ export function animate_pet_me(render: () => void) {
             fade(0);
         } else {
             timer = setTimeout(() => {
+                on_idle();
                 dot = undefined;
                 fade(1);
                 timer = setTimeout(advance, 3_000);

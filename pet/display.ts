@@ -1,6 +1,8 @@
 import { bang } from "./assert";
 
-type Draw = (ctx: CanvasRenderingContext2D, half_width: number, half_height: number) => void;
+type Draw = (
+    ctx: CanvasRenderingContext2D, half_width: number, half_height: number, request_render: () => void,
+) => void;
 
 type Wear = "intact" | "dim" | { right: boolean, bottom: boolean, size: number };
 
@@ -19,6 +21,16 @@ function random_wear(): Wear {
 export function display(canvas: HTMLCanvasElement, draw: Draw) {
     const ctx = bang(canvas.getContext("2d"));
     const wear: Wear[] = [];
+    // Touch events, fading trails and the background can all request the same frame.
+    let pending = false;
+    function request_render() {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+            pending = false;
+            render();
+        });
+    }
 
     function render() {
         const width = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -32,7 +44,7 @@ export function display(canvas: HTMLCanvasElement, draw: Draw) {
         const half_height = Math.ceil(canvas.height / (2 * pitch));
         ctx.setTransform(pitch, 0, 0, pitch, Math.round(width / 2), Math.round(height / 2));
         ctx.save();
-        draw(ctx, half_width, half_height);
+        draw(ctx, half_width, half_height, request_render);
         ctx.restore();
 
         // Align the gaps to physical pixels so every line stays crisp.
@@ -81,5 +93,5 @@ export function display(canvas: HTMLCanvasElement, draw: Draw) {
 
     window.addEventListener("resize", render);
     render();
-    return { render, pixel_at };
+    return { request_render, pixel_at };
 }

@@ -76,14 +76,15 @@ function down() {
     ];
 }
 
-export function pet_animation({ from, to }: Pet) {
+export function pet_wave({ from, to }: Pet, lead_ms = 0) {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const horizontal = Math.abs(dx) >= Math.abs(dy);
     const wave = horizontal ? across() : down();
     if ((horizontal ? dx : dy) < 0) wave.reverse();
 
-    return [...wave, ...happy_animation()];
+    if (lead_ms > 0) wave.unshift(frame(lead_ms, {}));
+    return wave;
 }
 
 // Let a small curved smile open into the controller's Happy expression.

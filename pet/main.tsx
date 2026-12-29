@@ -1,12 +1,13 @@
 import "./offensive";
 
 import {
-    animation_duration_ms, animation_player, happy_animation, pet_animation,
+    animation_duration_ms, animation_player, happy_animation, pet_wave,
     sad_then_angry_animation, waiting_animation,
 } from "./animation";
 import { assert, bang } from "./assert";
 import { building, draw_build, start_build } from "./building";
 import { display } from "./display";
+import { arrow_ms, draw_feedback, flash_crab, send_arrow, trace_touch } from "./feedback";
 import { animate_pet_me, draw_pet_me } from "./lettering";
 import { interact, Life } from "./life";
 import { detect_pets, type Pet } from "./pet";
@@ -55,6 +56,13 @@ const ferris = [
 
 const left = -Math.floor(ferris[0].length / 2);
 const top = -7;
+const shell = new Path2D();
+for (const [y, row] of ferris.entries()) {
+    for (let x = 0; x < row.length; x++) {
+        if (row[x] === "#") shell.rect(left + x, top + y, 1, 1);
+    }
+}
+
 function on_crab(x: number, y: number) {
     return ferris[y - top]?.[x - left] === "#";
 }
@@ -74,6 +82,17 @@ const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
 let reacting_until = 0;
+let first_pet = true;
+
+function pet_animation(pet: Pet, guide: boolean) {
+    const wave = pet_wave(pet, guide ? arrow_ms : 0);
+    if (guide) {
+        send_arrow();
+        // A new request would replace the lead-in or interrupt the first sweep.
+        reacting_until = performance.now() + animation_duration_ms(wave);
+    }
+    return [...wave, ...happy_animation()];
+}
 
 function ask_question() {
     const frames = waiting_animation();
@@ -83,18 +102,20 @@ function ask_question() {
 
 function cargo_build(pet: Pet) {
     start_build(render);
-    return pet_animation(pet);
+    return pet_animation(pet, false);
 }
 
 const reactions = [ask_question, cargo_build];
 
 function show_pet(pet: Pet) {
+    flash_crab();
     // Let the current reaction or answer animation finish before starting another.
     if (!awaiting_answer() && !building() && performance.now() >= reacting_until) {
-        const react = Math.random() < reaction_probability
-            ? reactions[Math.floor(Math.random() * reactions.length)]
-            : pet_animation;
-        const frames = react(pet);
+        // Reserve the first pet after idle for the arrow and LED wave.
+        const frames = !first_pet && Math.random() < reaction_probability
+            ? reactions[Math.floor(Math.random() * reactions.length)](pet)
+            : pet_animation(pet, first_pet);
+        first_pet = false;
         void play?.(frames);
     }
     if (!debug) return;
@@ -105,7 +126,7 @@ function show_pet(pet: Pet) {
     }, 500);
 }
 
-function draw_arrow(ctx: CanvasRenderingContext2D, { from, to }: Pet) {
+function draw_debug_arrow(ctx: CanvasRenderingContext2D, { from, to }: Pet) {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     ctx.save();
@@ -124,31 +145,28 @@ function draw_arrow(ctx: CanvasRenderingContext2D, { from, to }: Pet) {
 
 const canvas = bang(document.querySelector("canvas"));
 const life = new Life();
-const { render, pixel_at } = display(canvas, (ctx, half_width, half_height) => {
+const { request_render: render, pixel_at } = display(canvas, (ctx, half_width, half_height, request_render) => {
     ctx.fillStyle = "black";
     ctx.fillRect(-half_width, -half_height, 2 * half_width, 2 * half_height);
     life.resize(half_width, half_height);
     life.draw_background(ctx);
 
     ctx.fillStyle = "#d4d4d4";
-    for (const [y, row] of ferris.entries()) {
-        for (let x = 0; x < row.length; x++) {
-            if (row[x] === "#") ctx.fillRect(left + x, top + y, 1, 1);
-        }
-    }
+    ctx.fill(shell);
+    const guiding = draw_feedback(ctx, shell, half_width, half_height, request_render);
 
-    for (const pet of debug_arrows) draw_arrow(ctx, pet);
+    for (const pet of debug_arrows) draw_debug_arrow(ctx, pet);
 
-    if (!draw_question(ctx) && !draw_build(ctx, half_width)) {
+    if (!guiding && !draw_question(ctx) && !draw_build(ctx, half_width)) {
         ctx.translate(-35, -27);
         draw_pet_me(ctx);
     }
 });
 
-const on_active_change = animate_pet_me(render);
+const on_active_change = animate_pet_me(render, () => { first_pet = true; });
 interact(canvas, life, pixel_at, render, on_active_change, (x, y) => {
     const answer = take_answer(x, y);
-    if (!answer) return detect_pets(on_crab, show_pet);
+    if (!answer) return detect_pets(on_crab, show_pet, trace_touch);
 
     const frames = answer === "no" ? happy_animation() : sad_then_angry_animation();
     reacting_until = performance.now() + animation_duration_ms(frames);

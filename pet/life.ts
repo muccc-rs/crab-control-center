@@ -77,7 +77,7 @@ export function interact(
     canvas: HTMLCanvasElement,
     life: Life,
     pixel_at: (event: PointerEvent) => Point,
-    render: () => void,
+    request_render: () => void,
     on_active_change: (active: boolean) => void,
     start_stroke: (x: number, y: number) => Sample | undefined,
 ) {
@@ -86,15 +86,6 @@ export function interact(
         time: number,
         sample: Sample,
     }>();
-    let pending = false;
-    function request_render() {
-        if (pending) return;
-        pending = true;
-        requestAnimationFrame(() => {
-            pending = false;
-            render();
-        });
-    }
 
     canvas.addEventListener("pointerdown", event => {
         if (event.pointerType === "touch") canvas.style.cursor = "none";

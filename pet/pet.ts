@@ -5,12 +5,13 @@ export type Pet = { from: Point, to: Point };
 // Distances are in display pixels (the shell is about 36 pixels wide).
 const min_distance = 12;
 const min_speed = 15; // pixels per second
-const max_speed = 150;
+const max_speed = 300;
 
 // One detector per pointer. Feed it every pixel along the stroke, including gaps.
 export function detect_pets(
     on_crab: (x: number, y: number) => boolean,
     on_pet: (pet: Pet) => void,
+    on_touch: (x: number, y: number, time: number) => void,
 ) {
     const samples: Sample[] = [];
     let direction: Point | undefined;
@@ -21,6 +22,7 @@ export function detect_pets(
             direction = undefined;
             return;
         }
+        on_touch(x, y, time);
 
         // Allow a little curvature, but don't accumulate distance by scribbling.
         const from = samples.findLast(p => Math.hypot(x - p.x, y - p.y) >= min_distance);
