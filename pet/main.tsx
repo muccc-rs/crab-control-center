@@ -78,6 +78,7 @@ function reaction_frequency(params: URLSearchParams) {
 
 const params = new URLSearchParams(location.search);
 const reaction_probability = reaction_frequency(params);
+const test_reactions = params.has("r_test");
 const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
@@ -117,15 +118,26 @@ function backtrace() {
 }
 
 const reactions = [ask_question, cargo_build, panic, backtrace];
+let next_test_reaction = reactions.length - 1;
+
+function react(pet: Pet) {
+    if (test_reactions) {
+        const reaction = reactions[next_test_reaction];
+        next_test_reaction = next_test_reaction === 0 ? reactions.length - 1 : next_test_reaction - 1;
+        return reaction(pet);
+    }
+
+    // Reserve the first pet after idle for the arrow and LED wave.
+    return !first_pet && Math.random() < reaction_probability
+        ? reactions[Math.floor(Math.random() * reactions.length)](pet)
+        : pet_animation(pet, first_pet);
+}
 
 function show_pet(pet: Pet) {
     flash_crab();
     // Let the current reaction or answer animation finish before starting another.
     if (!awaiting_answer() && !building() && performance.now() >= Math.max(reacting_until, message.until)) {
-        // Reserve the first pet after idle for the arrow and LED wave.
-        const frames = !first_pet && Math.random() < reaction_probability
-            ? reactions[Math.floor(Math.random() * reactions.length)](pet)
-            : pet_animation(pet, first_pet);
+        const frames = react(pet);
         first_pet = false;
         if (frames) void play?.(frames);
     }
