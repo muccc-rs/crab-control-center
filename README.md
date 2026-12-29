@@ -24,7 +24,8 @@ Open the kiosk with the controller address and URL-encoded token, for example
 Append `&debug` to see arrows while playing animations. Treat the full kiosk
 URL as private because the token can appear in browser history and server logs.
 
-Set question frequency with `&q_freq=1/20`.
+Set the chance of a special reaction per pet with `&r_freq=1/20` (the default).
+The kiosk picks between the Tokio question and a Cargo build progress line.
 
 ## License
 Licensed under either of

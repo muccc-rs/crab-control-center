@@ -1,16 +1,7 @@
-import { assert, bang } from "./assert";
+import { bang } from "./assert";
 
 const fade_ms = 2_000;
 let expires_at = 0;
-
-export function question_frequency(params: URLSearchParams) {
-    const value = params.get("q_freq") ?? "1/20";
-    const fraction = /^(\d+)\/(\d+)$/.exec(value);
-    const probability = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(value);
-    assert(value.trim() !== "" && probability >= 0 && probability <= 1,
-        "Expected q_freq between 0 and 1, e.g. 1/20 or 0.05");
-    return probability;
-}
 
 export function ask(duration_ms: number) {
     expires_at = performance.now() + duration_ms;
