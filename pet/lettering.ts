@@ -1,5 +1,27 @@
 import { assert } from "./assert";
 
+// panic!()
+const panic = [
+    ".... .... .... # .... # ..# #..",
+    ".... .... .... . .... # .#. .#.",
+    "###. .##. ###. # .### # #.. ..#",
+    "#..# ...# #..# # #... # #.. ..#",
+    "#..# .### #..# # #... # #.. ..#",
+    "#..# #..# #..# # #... . .#. .#.",
+    "###. .### #..# # .### # ..# #..",
+    "#... .... .... . .... . ... ...",
+    "#... .... .... . .... . ... ...",
+];
+
+export function draw_panic(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = "#ff3600";
+    for (const [y, row] of panic.entries()) {
+        for (let x = 0; x < row.length; x++) {
+            if (row[x] === "#") ctx.fillRect(2 * x - row.length, 2 * y - 29, 2, 2);
+        }
+    }
+}
+
 type Point = [number, number];
 
 // Each bitmap cell is 3×3 display pixels. The dot moves one display pixel at a time.

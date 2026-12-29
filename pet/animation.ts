@@ -97,6 +97,21 @@ export function happy_animation() {
     ];
 }
 
+// Scramble the whole crab on a rigid clock. Keep six channels lit so the
+// pattern jumps around without flashing the entire crab on and off.
+export function panic_animation() {
+    const keys = Object.keys(neutral) as (keyof typeof neutral)[];
+    return Array.from({ length: 30 }, () => {
+        const channels = { ...neutral };
+        let remaining = 6;
+        for (const [i, key] of keys.entries()) {
+            channels[key] = Math.random() < remaining / (keys.length - i);
+            if (channels[key]) remaining--;
+        }
+        return frame(100, channels);
+    });
+}
+
 export function sad_then_angry_animation() {
     const sad = { ...look_down, mouth_mid: false, mouth_top: true };
     const angry = { mouth_top: true };
