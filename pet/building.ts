@@ -1,4 +1,4 @@
-import { bang } from "./assert";
+import { write_small } from "./small_text";
 
 const tick_ms = 40;
 const fade_ms = 1_000;
@@ -19,32 +19,6 @@ export function start_build(render: () => void) {
     }, tick_ms);
 }
 
-// Three pixels per character leave room for the bar even on a 100-column panel.
-const glyphs: Record<string, string[]> = {
-    B: ["##.", "#.#", "##.", "#.#", "##."],
-    u: ["...", "#.#", "#.#", "#.#", ".##"],
-    i: [".#.", "...", ".#.", ".#.", ".#."],
-    l: [".#.", ".#.", ".#.", ".#.", "..#"],
-    d: ["..#", "..#", ".##", "#.#", ".##"],
-    n: ["...", "##.", "#.#", "#.#", "#.#"],
-    g: ["...", ".##", "#.#", ".##", "..#", "##."],
-    "[": ["##", "#.", "#.", "#.", "##"],
-    "]": ["##", ".#", ".#", ".#", "##"],
-    "=": ["...", "###", "...", "###", "..."],
-    ">": ["#..", ".#.", "..#", ".#.", "#.."],
-    "/": ["..#", "..#", ".#.", "#..", "#.."],
-    0: ["###", "#.#", "#.#", "#.#", "###"],
-    1: [".#.", "##.", ".#.", ".#.", "###"],
-    2: ["##.", "..#", ".#.", "#..", "###"],
-    3: ["##.", "..#", ".#.", "..#", "##."],
-    4: ["#.#", "#.#", "###", "..#", "..#"],
-    5: ["###", "#..", "##.", "..#", "##."],
-    6: [".##", "#..", "###", "#.#", "###"],
-    7: ["###", "..#", ".#.", ".#.", ".#."],
-    8: ["###", "#.#", "###", "#.#", "###"],
-    9: ["###", "#.#", "###", "..#", "##."],
-};
-
 export function draw_build(ctx: CanvasRenderingContext2D, half_width: number) {
     const remaining = expires_at - performance.now();
     if (remaining <= 0) return false;
@@ -61,15 +35,7 @@ export function draw_build(ctx: CanvasRenderingContext2D, half_width: number) {
     const filled = Math.round((columns - 1) * done / total);
     let left = -fixed_width / 2 - 2 * columns;
     function write(text: string) {
-        for (const char of text) {
-            const rows = bang(glyphs[char]);
-            for (const [y, row] of rows.entries()) {
-                for (let x = 0; x < row.length; x++) {
-                    if (row[x] === "#") ctx.fillRect(left + x, y - 23, 1, 1);
-                }
-            }
-            left += rows[0].length + 1;
-        }
+        left = write_small(ctx, text, left, -23);
     }
 
     ctx.save();

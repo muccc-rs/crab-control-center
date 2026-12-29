@@ -8,7 +8,7 @@ import { assert, bang } from "./assert";
 import { building, draw_build, start_build } from "./building";
 import { display } from "./display";
 import { arrow_ms, draw_feedback, flash_crab, send_arrow, trace_touch } from "./feedback";
-import { animate_pet_me, draw_panic, draw_pet_me } from "./lettering";
+import { animate_pet_me, draw_backtrace, draw_panic, draw_pet_me } from "./lettering";
 import { interact, Life } from "./life";
 import { detect_pets, type Pet } from "./pet";
 import { ask, awaiting_answer, draw_question, take_answer } from "./question";
@@ -82,7 +82,7 @@ const play = animation_player(params);
 const debug = params.has("debug") || !play;
 const debug_arrows = new Set<Pet>();
 let reacting_until = 0;
-let panic_until = 0;
+let message = { draw: draw_panic, until: 0 };
 let first_pet = true;
 
 function pet_animation(pet: Pet, guide: boolean) {
@@ -108,22 +108,26 @@ function cargo_build(pet: Pet) {
 
 function panic() {
     const frames = panic_animation();
-    panic_until = performance.now() + animation_duration_ms(frames);
+    message = { draw: draw_panic, until: performance.now() + animation_duration_ms(frames) };
     return frames;
 }
 
-const reactions = [ask_question, cargo_build, panic];
+function backtrace() {
+    message = { draw: draw_backtrace, until: performance.now() + 6_000 };
+}
+
+const reactions = [ask_question, cargo_build, panic, backtrace];
 
 function show_pet(pet: Pet) {
     flash_crab();
     // Let the current reaction or answer animation finish before starting another.
-    if (!awaiting_answer() && !building() && performance.now() >= Math.max(reacting_until, panic_until)) {
+    if (!awaiting_answer() && !building() && performance.now() >= Math.max(reacting_until, message.until)) {
         // Reserve the first pet after idle for the arrow and LED wave.
         const frames = !first_pet && Math.random() < reaction_probability
             ? reactions[Math.floor(Math.random() * reactions.length)](pet)
             : pet_animation(pet, first_pet);
         first_pet = false;
-        void play?.(frames);
+        if (frames) void play?.(frames);
     }
     if (!debug) return;
     debug_arrows.add(pet);
@@ -165,8 +169,8 @@ const { request_render: render, pixel_at } = display(canvas, (ctx, half_width, h
     for (const pet of debug_arrows) draw_debug_arrow(ctx, pet);
 
     if (guiding || draw_question(ctx) || draw_build(ctx, half_width)) return;
-    if (performance.now() < panic_until) {
-        draw_panic(ctx);
+    if (performance.now() < message.until) {
+        message.draw(ctx);
     } else {
         ctx.translate(-35, -27);
         draw_pet_me(ctx);

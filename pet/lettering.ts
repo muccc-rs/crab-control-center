@@ -1,4 +1,15 @@
 import { assert } from "./assert";
+import { center_small } from "./small_text";
+
+export function draw_backtrace(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = "#f8f8f2";
+    center_small(ctx, "run with", -34);
+    ctx.fillStyle = "#ffb640";
+    center_small(ctx, "`RUST_BACKTRACE=1`", -28);
+    ctx.fillStyle = "#f8f8f2";
+    center_small(ctx, "environment variable", -21);
+    center_small(ctx, "to display a backtrace", -14);
+}
 
 // panic!()
 const panic = [
