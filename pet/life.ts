@@ -97,6 +97,7 @@ export function interact(
     }
 
     canvas.addEventListener("pointerdown", event => {
+        if (event.pointerType === "touch") canvas.style.cursor = "none";
         if (event.button !== 0) return;
         const { x, y } = pixel_at(event);
         const sample = start_stroke(x, y);
